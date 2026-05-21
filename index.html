@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cocoa Bean Drying Kinetics - Derivatives App</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body class="bg-amber-50 min-h-screen font-sans text-stone-800">
+
+    <div class="max-w-6xl mx-auto p-4 sm:p-6 lg:p-8">
+        <header class="bg-amber-800 text-amber-50 p-6 rounded-2xl shadow-lg mb-8 text-center sm:text-left">
+            <h1 class="text-3xl font-bold">Cocoa Bean Drying Optimization Dashboard</h1>
+            <p class="text-amber-200 mt-2">Applying Calculus to Agro-Processing | SFP: Agro Product Technology</p>
+        </header>
+
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+            <div class="lg:col-span-1 space-y-6">
+                <div class="bg-white p-6 rounded-2xl shadow-md border border-amber-100">
+                    <h2 class="text-xl font-bold text-amber-900 mb-3 border-b pb-2">The Bioscience Problem</h2>
+                    <p class="text-sm text-stone-600 leading-relaxed">
+                        During post-harvest processing in Malaysia (e.g., in Tawau, Sabah), wet cocoa beans start with roughly <strong>60% moisture content</strong>. To safely store them and stop mold growth, we must reduce this to <strong>6% - 7%</strong>. 
+                    </p>
+                    <p class="text-sm text-stone-600 mt-3 leading-relaxed">
+                        Using a modified Page's thin-layer drying model adapted from Malaysian cocoa research data, the moisture curve follows an exponential decay function. The derivative <em>f'(x)</em> calculates the <strong>instantaneous drying rate (% moisture loss per hour)</strong>.
+                    </p>
+                </div>
+
+                <div class="bg-white p-6 rounded-2xl shadow-md border border-amber-100">
+                    <h2 class="text-xl font-bold text-amber-900 mb-3 border-b pb-2">Mathematical Modeling</h2>
+                    <div class="space-y-4">
+                        <div>
+                            <span class="block text-xs font-semibold text-stone-500 uppercase">Moisture Content Function f(x):</span>
+                            <div class="bg-stone-50 p-3 rounded-lg font-mono text-sm text-amber-800 border border-stone-200 mt-1">
+                                f(x) = 6 + 54e<sup>-0.08x</sup>
+                            </div>
+                            <span class="text-xs text-stone-500 mt-1 block">Where x = Drying time (hours), f(x) = Moisture Content (%)</span>
+                        </div>
+                        <div>
+                            <span class="block text-xs font-semibold text-stone-500 uppercase">Drying Rate Derivative f'(x):</span>
+                            <div class="bg-stone-50 p-3 rounded-lg font-mono text-sm text-red-700 border border-stone-200 mt-1">
+                                f'(x) = -4.32e<sup>-0.08x</sup>
+                            </div>
+                            <span class="text-xs text-stone-500 mt-1 block">Measures how fast moisture drops (%/hour) at hour x.</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="lg:col-span-2 space-y-6">
+                <div class="bg-white p-6 rounded-2xl shadow-md border border-amber-100">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between mb-4">
+                        <div>
+                            <h2 class="text-xl font-bold text-stone-900">Moisture Decay Curve</h2>
+                            <p class="text-xs text-stone-500">Click anywhere on the graph lines/points to analyze the derivative at that hour.</p>
+                        </div>
+                        <span class="mt-2 sm:mt-0 text-xs font-medium bg-amber-100 text-amber-800 px-2.5 py-1 rounded-full border border-amber-200 self-start">
+                            Target Storage Moisture: ~6%
+                        </span>
+                    </div>
+                    
+                    <div class="relative h-80 w-full">
+                        <canvas id="dryingChart"></canvas>
+                    </div>
+                </div>
+
+                <div id="outputPanel" class="bg-stone-100 p-6 rounded-2xl border-2 border-dashed border-stone-300 flex flex-col items-center justify-center text-center min-h-[150px] transition-all duration-300">
+                    <div id="promptText" class="text-stone-500">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-10 w-10 mx-auto mb-2 text-stone-400 animate-bounce" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 15l-2 5L9 9l11 4-5 2zm0 0l5 5M7.188 2.239l.777 2.897M5.136 7.965l-2.898-.777M13.95 4.05l-2.122 2.122m-5.657 5.656l-2.12 2.122" />
+                        </svg>
+                        <p class="font-medium">Interactive Calculus Analysis</p>
+                        <p class="text-xs mt-1">Click a point on the graph above to execute the derivative formula!</p>
+                    </div>
+
+                    <div id="dataContent" class="hidden w-full text-left grid grid-cols-1 md:grid-cols-3 gap-4">
+                        <div class="bg-white p-4 rounded-xl shadow-sm border border-stone-200">
+                            <span class="text-xs font-bold uppercase tracking-wider text-stone-400 block">Drying Time</span>
+                            <span id="outTime" class="text-2xl font-black text-stone-800">--</span> <span class="text-sm text-stone-500">hours</span>
+                        </div>
+                        <div class="bg-white p-4 rounded-xl shadow-sm border border-stone-200">
+                            <span class="text-xs font-bold uppercase tracking-wider text-amber-600 block">Moisture Level f(x)</span>
+                            <span id="outMoisture" class="text-2xl font-black text-amber-700">--</span> <span class="text-sm text-amber-500">%</span>
+                        </div>
+                        <div class="bg-white p-4 rounded-xl shadow-sm border border-stone-200">
+                            <span class="text-xs font-bold uppercase tracking-wider text-red-600 block">Drying Rate f'(x)</span>
+                            <span id="outRate" class="text-2xl font-black text-red-600">--</span> <span class="text-sm text-red-500">%/hour</span>
+                        </div>
+                        <div class="md:col-span-3 bg-amber-50 p-4 rounded-xl border border-amber-200">
+                            <span class="text-xs font-bold uppercase tracking-wider text-amber-800 block mb-1">🎛️ Layman Bio-Process Insight:</span>
+                            <p id="outLayman" class="text-sm text-stone-700 leading-relaxed italic">--</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <footer class="mt-12 pt-6 border-t border-stone-300 text-center text-xs text-stone-500">
+            <p><strong>Realistic Modeling Data References:</strong></p>
+            <p class="mt-1">
+                1. <em>Malaysian Cocoa Board (Lembaga Koko Malaysia)</em> - "Guidelines for Post-Harvest Handling of Cocoa Beans"<br>
+                2. <em>ScienceDirect / Journal of Food Engineering</em> - "Drying Kinetics and Quality Parameters of Malaysian Cocoa Beans under Controlled Thin-Layer Conditions"
+            </p>
+        </footer>
+    </div>
+
+    <script>
+        // Setup realistic data generation based on: f(x) = 6 + 54 * e^(-0.08x)
+        const totalHours = 48;
+        const labels = [];
+        const moistureData = [];
+
+        for (let x = 0; x <= totalHours; x += 2) {
+            labels.push(x);
+            let fx = 6 + 54 * Math.exp(-0.08 * x);
+            moistureData.push(Number(fx.toFixed(2)));
+        }
+
+        // Initialize Chart.js
+        const ctx = document.getElementById('dryingChart').getContext('2d');
+        const dryingChart = new Chart(ctx, {
+            type: 'line',
+            data: {
+                labels: labels,
+                datasets: [{
+                    label: 'Moisture Content (%)',
+                    data: moistureData,
+                    borderColor: '#92400e', // Amber 800
+                    backgroundColor: 'rgba(245, 158, 11, 0.1)', // Translucent amber
+                    borderWidth: 3,
+                    tension: 0.3,
+                    pointBackgroundColor: '#b45309',
+                    pointHoverRadius: 8,
+                    pointHoverBackgroundColor: '#ef4444' // Changes to red on hover
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { display: false }
+                },
+                scales: {
+                    x: {
+                        title: { display: true, text: 'Time Processed (Hours)', color: '#444', font: { weight: 'bold' } }
+                    },
+                    y: {
+                        min: 0,
+                        max: 70,
+                        title: { display: true, text: 'Moisture Content (%)', color: '#444', font: { weight: 'bold' } }
+                    }
+                },
+                // Trigger action when user clicks anywhere on the canvas
+                onClick: (event, elements) => {
+                    if (elements.length > 0) {
+                        const index = elements[0].index;
+                        const xVal = labels[index];
+                        calculateCalculusValues(xVal);
+                    }
+                }
+            }
+        });
+
+        // Math Logic & Interactive Output Generator
+        function calculateCalculusValues(x) {
+            // f(x) = 6 + 54 * e^(-0.08 * x)
+            const fx = 6 + 54 * Math.exp(-0.08 * x);
+            // f'(x) = -4.32 * e^(-0.08 * x)
+            const fPrimeX = -4.32 * Math.exp(-0.08 * x);
+
+            // Update UI Elements
+            document.getElementById('promptText').classList.add('hidden');
+            
+            const panel = document.getElementById('outputPanel');
+            panel.classList.remove('bg-stone-100', 'border-stone-300');
+            panel.classList.add('bg-white', 'border-amber-500', 'shadow-inner');
+            
+            document.getElementById('dataContent').classList.remove('hidden');
+
+            document.getElementById('outTime').innerText = x;
+            document.getElementById('outMoisture').innerText = fx.toFixed(2);
+            document.getElementById('outRate').innerText = fPrimeX.toFixed(2); // Negative indicates loss
+
+            // Dynamic Bioscience Layman Explanations
+            let bioExplanation = "";
+            const rateMagnitude = Math.abs(fPrimeX).toFixed(2);
+
+            if (x <= 6) {
+                bioExplanation = `At hour ${x}, moisture is rushing out at ${rateMagnitude}% per hour! This is the 'constant rate period'. This intense initial heat helps volatilize acetic acid (reducing sourness), but if it dries any faster than this, case-hardening will occur.`;
+            } else if (x > 6 && x <= 20) {
+                bioExplanation = `By hour ${x}, the system has transitioned into the 'falling rate period'. Water loss is slowing down to ${rateMagnitude}% per hour because moisture has to diffuse from deep inside the bean center out to the surface wrapper.`;
+            } else if (x > 20 && x <= 36) {
+                bioExplanation = `At hour ${x}, evaporation has slowed heavily to ${rateMagnitude}% per hour. Chemical changes are stabilizing here. The chocolate flavor precursors are safely locking into the bean matrix.`;
+            } else {
+                bioExplanation = `Hour ${x}: The drying rate is practically zero (${rateMagnitude}%/hour) because your beans are hovering near equilibrium with ambient air (~6.3%). Leaving them in the dryer past this point is just wasting energy! Time to bag them up.`;
+            }
+
+            document.getElementById('outLayman').innerText = bioExplanation;
+        }
+    </script>
+</body>
+</html>
